@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/base:21.1.1
+ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.0.0
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
@@ -18,29 +18,39 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # are compiled here, against musl, so the build tools come and go within the
 # same layer. npm stays: n8n uses it at runtime to install community nodes.
 #
+# Those native modules come from install scripts, which npm 12 skips without
+# failing unless told otherwise. Loading the ones n8n cannot do without is what
+# makes that fail the build, rather than n8n when it starts.
+#
+# The Kafka client is overridden in package.json, as the version n8n asks for
+# has no binaries for Node 26 and does not compile here.
+#
 # The remaining packages mirror what upstream's image carries for the nodes
 # that shell out: graphicsmagick for the Edit Image node, git and an SSH
 # client for the Git node, and tzdata so GENERIC_TIMEZONE resolves.
 RUN \
     apk add --no-cache --virtual .build-dependencies \
         build-base=0.5-r4 \
-        linux-headers=7.0.0-r1 \
+        linux-headers=7.2.1-r0 \
         python3=3.14.11-r0 \
     \
     && apk add --no-cache \
-        git=2.54.1-r0 \
-        graphicsmagick=1.3.47-r0 \
+        git=2.56.1-r0 \
+        graphicsmagick=1.3.49-r0 \
         nginx=1.30.9-r0 \
-        nodejs=24.24.0-r0 \
-        npm=11.12.1-r0 \
-        openssh-client-default=10.3_p1-r2 \
+        nodejs=26.15.1-r0 \
+        npm=12.2.3-r0 \
+        openssh-client-default=10.6_p2-r0 \
         tzdata=2026f-r0 \
     \
     && npm install \
+        --dangerously-allow-all-scripts \
         --no-audit \
         --no-fund \
         --no-update-notifier \
         --omit=dev \
+    \
+    && node -e "require('sqlite3'); require('isolated-vm')" \
     \
     && npm cache clear --force \
     \

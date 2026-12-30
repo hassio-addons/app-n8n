@@ -10,5 +10,8 @@
   },
   "engines": {
     "node": ">=24.0.0"
+  },
+  "overrides": {
+    "@confluentinc/kafka-javascript": "1.11.1"
   }
 }
