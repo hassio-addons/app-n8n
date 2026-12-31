@@ -4,6 +4,9 @@ server {
     include /etc/nginx/includes/server_params.conf;
     include /etc/nginx/includes/proxy_params.conf;
 
+    # Home Assistant compresses for the browser, and would unpack this first.
+    gzip off;
+
     # n8n is told the Ingress path in N8N_PATH and builds every URL in the
     # editor from it, but keeps serving from its root and expects whatever is
     # in front of it to take the path off again. Ingress does exactly that
