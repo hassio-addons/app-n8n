@@ -2,8 +2,8 @@ ARG BUILD_FROM=ghcr.io/hassio-addons/base:22.1.0
 # hadolint ignore=DL3006
 FROM ${BUILD_FROM}
 
-# Copy n8n package.json
-COPY package.json /opt/
+# Copy n8n package.json, with its lock file
+COPY package.json package-lock.json /opt/
 
 # Set workdir
 WORKDIR /opt
@@ -18,9 +18,12 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # are compiled here, against musl, so the build tools come and go within the
 # same layer. npm stays: n8n uses it at runtime to install community nodes.
 #
-# Those native modules come from install scripts, which npm 12 skips without
-# failing unless told otherwise. Loading the ones n8n cannot do without is what
-# makes that fail the build, rather than n8n when it starts.
+# The lock file decides what gets installed, and "npm audit signatures" fails
+# the build when a registry signature or attestation does not check out.
+#
+# Those native modules come from install scripts, which have to be listed in
+# "allowScripts" in package.json. Loading the ones n8n cannot do without is what
+# makes a missing one fail the build, rather than n8n when it starts.
 #
 # The Kafka client is overridden in package.json, as the version n8n asks for
 # has no binaries for Node 26 and does not compile here.
@@ -43,12 +46,13 @@ RUN \
         openssh-client-default=10.6_p2-r0 \
         tzdata=2026f-r0 \
     \
-    && npm install \
-        --dangerously-allow-all-scripts \
+    && npm ci \
         --no-audit \
         --no-fund \
         --no-update-notifier \
         --omit=dev \
+        --strict-allow-scripts \
+    && npm audit signatures \
     \
     && node -e "require('sqlite3'); require('isolated-vm')" \
     \
