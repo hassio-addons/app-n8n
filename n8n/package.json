@@ -13,5 +13,20 @@
   },
   "overrides": {
     "@confluentinc/kafka-javascript": "1.11.1"
+  },
+  "allowScripts": {
+    "@confluentinc/kafka-javascript": true,
+    "@parcel/watcher": true,
+    "@scarf/scarf": false,
+    "@sentry/node-cpu-profiler": true,
+    "@sentry/node-native-stacktrace": true,
+    "agent-browser": true,
+    "cpu-features": true,
+    "isolated-vm": true,
+    "msgpackr-extract": true,
+    "oracledb": true,
+    "protobufjs": false,
+    "sqlite3": true,
+    "ssh2": true
   }
 }
