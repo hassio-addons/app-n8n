@@ -116,7 +116,7 @@ seed=$(printf '%s\n' "${credentials[@]}" | jq -s '.')
 
 # Nothing to do when this exact set went in before.
 if bashio::fs.file_exists /data/.credentials-seed \
-    && [[ "$(</data/.credentials-seed)" == "$(sha256sum <<< "${seed}")" ]]; then
+    && [[ "$(< /data/.credentials-seed)" == "$(sha256sum <<< "${seed}")" ]]; then
     exit 0
 fi
 

@@ -130,10 +130,10 @@ printf "%s" "5000" > /var/run/s6/container_environment/N8N_COMPRESSION_NODE_MAX_
 # info, and fatal into error.
 log_level="info"
 case "$(bashio::string.lower "$(bashio::config 'log_level' 'info')")" in
-    trace|debug)    log_level="debug" ;;
-    info|notice)    log_level="info" ;;
-    warning)        log_level="warn" ;;
-    error|fatal)    log_level="error" ;;
+    trace | debug) log_level="debug" ;;
+    info | notice) log_level="info" ;;
+    warning) log_level="warn" ;;
+    error | fatal) log_level="error" ;;
 esac
 printf "%s" "${log_level}" > /var/run/s6/container_environment/N8N_LOG_LEVEL
 
