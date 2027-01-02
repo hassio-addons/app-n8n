@@ -13,12 +13,32 @@ declare seed
 declare ssl
 declare username
 
+# Returns a checksum of what would be imported and what n8n has now, to notice
+# when somebody changed or deleted one of these in n8n. There is only a checksum
+# of what would be imported for those who made n8n use another database.
+checksum() {
+    local -a ids
+    mapfile -t ids < <(jq -r '.[].id' <<< "${seed}")
+    {
+        echo "${seed}"
+        node -e '
+            const { DatabaseSync } = require("node:sqlite");
+            const file = "/data/.n8n/database.sqlite";
+            const found = new DatabaseSync(file, { readOnly: true }).prepare(
+                "SELECT name, type, data FROM credentials_entity WHERE id = ?");
+            for (const id of process.argv.slice(1))
+                console.log(JSON.stringify(found.get(id) ?? id));
+        ' "${ids[@]}" 2> /dev/null || true
+    } | sha256sum
+}
+
 # The credentials below are written into n8n's database with its own import
 # command, encrypted with the instance key like any other. They carry fixed
 # ids, so a later import updates them in place rather than adding another.
 #
 # Importing means starting up most of n8n, which is slow, so it only happens
-# when what would be imported differs from what was imported last time.
+# when what would be imported differs from what was imported last time, or when
+# n8n does not have that anymore.
 
 # Home Assistant. The node in n8n wants a host, a port and a long-lived
 # access token; it gets a server NGINX runs on the loopback interface, which
@@ -114,9 +134,9 @@ fi
 
 seed=$(printf '%s\n' "${credentials[@]}" | jq -s '.')
 
-# Nothing to do when this exact set went in before.
+# Nothing to do when this exact set went in before, and is still there.
 if bashio::fs.file_exists /data/.credentials-seed \
-    && [[ "$(< /data/.credentials-seed)" == "$(sha256sum <<< "${seed}")" ]]; then
+    && [[ "$(< /data/.credentials-seed)" == "$(checksum)" ]]; then
     exit 0
 fi
 
@@ -129,4 +149,4 @@ if ! /opt/node_modules/.bin/n8n import:credentials --input=/tmp/credentials.json
 fi
 rm -f /tmp/credentials.json
 
-sha256sum <<< "${seed}" > /data/.credentials-seed
+checksum > /data/.credentials-seed
