@@ -4,7 +4,7 @@
 # Home Assistant Community App: n8n
 # Puts the Home Assistant, MQTT and MariaDB credentials into n8n
 # ==============================================================================
-declare -a credentials
+declare -a credentials=()
 declare host
 declare password
 declare port
